@@ -1,6 +1,7 @@
 {
     "routes": [
         { "handle": "filesystem" },
+        { "src": "/stats-card/?", "dest": "/api/stats-card.php" },
         { "src": "/demo/?", "dest": "/api/demo/index.php" },
         { "src": "/demo/(.+)", "dest": "/api/demo/vercel-static.php" },
         { "src": "/", "dest": "/api/index.php" }
