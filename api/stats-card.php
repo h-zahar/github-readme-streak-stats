@@ -3,19 +3,10 @@
 declare(strict_types=1);
 
 const STATS_USER = "h-zahar";
-const STATS_NAME = "Hassan Zahar";
 
 function num($n): string
 {
     return number_format((float) $n);
-}
-
-function shortNum($n): string
-{
-    $n = (float) $n;
-    if ($n >= 1e6) return number_format($n / 1e6, 1) . "M";
-    if ($n >= 1e3) return number_format($n / 1e3, 1) . "k";
-    return number_format($n);
 }
 
 function esc($t): string
@@ -23,11 +14,21 @@ function esc($t): string
     return htmlspecialchars((string) $t, ENT_QUOTES | ENT_XML1, "UTF-8");
 }
 
-function frame(string $inner): string
+function frame(string $inner, int $height = 120): string
 {
+    $h1 = $height - 1;
     return <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195">
-  <rect x="0.5" y="0.5" width="494" height="194" rx="4.5" fill="#FFFEFE" stroke="#E4E2E2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="$height" viewBox="0 0 300 $height">
+  <style>
+    .t { fill: #FB8C00; }
+    .l { fill: #57606A; }
+    .v { fill: #1F2328; }
+    @media (prefers-color-scheme: dark) {
+      .l { fill: #9198A1; }
+      .v { fill: #F0F6FC; }
+    }
+  </style>
+  <rect x="0" y="0" width="300" height="$h1" fill="none"/>
   <g font-family="'Segoe UI', Ubuntu, 'Helvetica Neue', sans-serif">
 $inner
   </g>
@@ -60,36 +61,19 @@ function renderCard(array $data): string
 {
     $s = $data["userStats"];
     $rows = [
-        ["Total Stars:", shortNum($s["indirectStars"])],
-        ["Total Commits:", num($s["commits"])],
-        ["Pull Requests:", num($s["pullRequests"])],
-        ["Issues:", num($s["issues"])],
-        ["Contributed to:", num($s["contributedTo"])],
+        ["Commits", num($s["commits"])],
+        ["Pull requests", num($s["pullRequests"])],
+        ["Contributed to", num($s["contributedTo"]) . " repos"],
     ];
 
     $rowsSvg = "";
     foreach ($rows as $i => [$label, $value]) {
-        $y = 68 + $i * 24;
-        $cy = $y - 5;
-        $rowsSvg .= "      <circle cx=\"30\" cy=\"$cy\" r=\"3\" fill=\"#FB8C00\"/>\n"
-            . "      <text x=\"42\" y=\"$y\">$label</text>\n"
-            . "      <text x=\"285\" y=\"$y\" font-weight=\"700\" text-anchor=\"end\">$value</text>\n";
+        $y = 52 + $i * 26;
+        $rowsSvg .= "    <text class=\"l\" x=\"0\" y=\"$y\" font-size=\"14\">" . esc($label) . "</text>\n"
+            . "    <text class=\"v\" x=\"220\" y=\"$y\" font-size=\"14\" font-weight=\"700\" text-anchor=\"end\">" . esc($value) . "</text>\n";
     }
 
-    $name = esc(STATS_NAME);
-    $level = esc($data["level"]);
-    $score = num(floor((float) $data["score"]));
-
-    return frame(<<<SVG
-    <text x="25" y="36" font-size="18" font-weight="600" fill="#FB8C00">{$name}'s GitHub Stats</text>
-    <g font-size="14" fill="#151515">
-$rowsSvg    </g>
-    <line x1="320" y1="28" x2="320" y2="167" stroke="#E4E2E2"/>
-    <circle cx="407" cy="80" r="42" fill="none" stroke="#FB8C00" stroke-width="5"/>
-    <text x="407" y="80" font-size="28" font-weight="700" fill="#151515" text-anchor="middle" dominant-baseline="central">$level</text>
-    <text x="407" y="150" font-size="16" font-weight="700" fill="#FB8C00" text-anchor="middle">Level</text>
-    <text x="407" y="172" font-size="13" fill="#464646" text-anchor="middle">$score pts</text>
-SVG);
+    return frame("    <text class=\"t\" x=\"0\" y=\"20\" font-size=\"15\" font-weight=\"600\">GitHub activity</text>\n" . $rowsSvg);
 }
 
 header("Content-Type: image/svg+xml; charset=utf-8");
@@ -98,7 +82,7 @@ $data = fetchRank();
 
 if ($data === null) {
     header("Cache-Control: public, max-age=300, s-maxage=300");
-    echo frame('    <text x="247.5" y="102" font-size="14" fill="#464646" text-anchor="middle">Stats are refreshing, check back soon</text>');
+    echo frame('    <text class="l" x="0" y="60" font-size="14">Stats are refreshing, check back soon</text>');
     exit;
 }
 
